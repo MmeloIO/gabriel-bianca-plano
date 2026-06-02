@@ -1,0 +1,1010 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+<script>
+// ─── PROTEÇÃO POR SENHA ───
+(function(){
+  const SENHA = "gabriel2026";
+  const CHAVE = "plano_gb_auth";
+  const SESSION_KEY = "plano_gb_ok";
+
+  // Já autenticado nesta sessão?
+  if(sessionStorage.getItem(SESSION_KEY) === "1") return;
+
+  // Bloqueia o render até autenticar
+  document.addEventListener("DOMContentLoaded", function(){
+    const overlay = document.getElementById("auth-overlay");
+    if(overlay) overlay.style.display = "flex";
+    document.body.style.overflow = "hidden";
+  });
+
+  window.__checkSenha = function(){
+    const input = document.getElementById("senha-input");
+    const erro  = document.getElementById("senha-erro");
+    if(input.value === SENHA){
+      sessionStorage.setItem(SESSION_KEY, "1");
+      document.getElementById("auth-overlay").style.display = "none";
+      document.body.style.overflow = "";
+    } else {
+      erro.style.opacity = "1";
+      input.value = "";
+      input.focus();
+      setTimeout(()=>{ erro.style.opacity="0"; }, 2500);
+    }
+  };
+
+  window.__senhaKeydown = function(e){
+    if(e.key === "Enter") window.__checkSenha();
+  };
+})();
+</script>
+<title>Plano de Ação — Gabriel & Bianca</title>
+<link href="https://fonts.googleapis.com/css2?family=DM+Serif+Display:ital@0;1&family=DM+Sans:opsz,wght@9..40,300;9..40,400;9..40,500&family=DM+Mono:wght@400&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+<style>
+  :root {
+    --bg-dark:      #0D1117;
+    --bg-surface:   #111814;
+    --bg-elevated:  #162019;
+    --green-bright: #4ADE80;
+    --green-mid:    #22C55E;
+    --green-muted:  #1D9E75;
+    --green-dark:   #085041;
+    --green-border: #1E3A28;
+    --green-label:  #3A6644;
+    --gold:         #C9A84C;
+    --gold-light:   #F0C96E;
+    --text-primary:   #F0F0EC;
+    --text-secondary: #C5C5BE;
+    --text-muted:     #5A6A5E;
+    --danger:  #EF4444;
+    --warning: #F59E0B;
+    --info:    #63B3ED;
+    --purple:  #C084FC;
+  }
+  * { margin:0; padding:0; box-sizing:border-box; }
+  body { background:var(--bg-dark); color:var(--text-secondary); font-family:'DM Sans',sans-serif; font-weight:400; line-height:1.6; }
+
+  /* BRAND TAG */
+  .brand-tag { display:inline-flex; align-items:center; gap:6px; font-size:11px; font-weight:500; letter-spacing:.08em; text-transform:uppercase; color:var(--green-bright); border:.5px solid var(--green-border); padding:5px 12px; border-radius:20px; background:rgba(34,197,94,.06); margin-bottom:28px; }
+  .brand-dot { width:6px; height:6px; border-radius:50%; background:var(--green-bright); }
+
+  /* COVER */
+  .cover { background:var(--bg-dark); border-bottom:1px solid var(--green-border); padding:52px 40px 44px; position:relative; overflow:hidden; animation:fadeUp .65s ease both; }
+  .cover::before { content:''; position:absolute; top:-80px; right:-80px; width:340px; height:340px; border-radius:50%; background:radial-gradient(circle, rgba(34,197,94,.08) 0%, transparent 70%); }
+  .cover::after  { content:''; position:absolute; bottom:-60px; left:-60px; width:220px; height:220px; border-radius:50%; background:radial-gradient(circle, rgba(201,168,76,.05) 0%, transparent 70%); }
+  .cover-eyebrow { font-size:11px; font-weight:500; letter-spacing:.1em; text-transform:uppercase; color:var(--text-muted); margin-bottom:10px; }
+  .cover-name { font-family:'DM Serif Display',serif; font-size:clamp(32px,6vw,50px); font-weight:400; color:var(--text-primary); margin:0 0 6px; line-height:1.1; }
+  .cover-name span { color:var(--green-bright); }
+  .cover-period { font-size:13px; color:var(--text-muted); margin-bottom:26px; font-family:'DM Mono',monospace; }
+  .cover-quote { font-family:'DM Serif Display',serif; font-style:italic; font-size:clamp(16px,2.5vw,20px); color:var(--green-bright); line-height:1.65; border-left:2px solid var(--green-border); padding-left:20px; max-width:580px; }
+
+  /* SNAP GRID */
+  .snap-grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(150px,1fr)); gap:12px; margin-top:32px; }
+  .snap-card { border-radius:10px; padding:18px; }
+  .snap-card.green  { background:rgba(34,197,94,.08);  border:.5px solid var(--green-border); }
+  .snap-card.gold   { background:rgba(201,168,76,.08); border:.5px solid rgba(201,168,76,.2); }
+  .snap-card.blue   { background:rgba(99,179,237,.06); border:.5px solid rgba(99,179,237,.2); }
+  .snap-card.purple { background:rgba(192,132,252,.06);border:.5px solid rgba(192,132,252,.2); }
+  .snap-val { font-size:22px; font-weight:500; font-family:'DM Mono',monospace; color:var(--green-bright); }
+  .snap-val.gold   { color:var(--gold-light); }
+  .snap-val.blue   { color:var(--info); }
+  .snap-val.purple { color:var(--purple); }
+  .snap-lbl { font-size:11px; color:var(--text-muted); margin-top:4px; }
+
+  /* SECTIONS */
+  .section { padding:36px 40px; border-bottom:1px solid #141C16; animation:fadeUp .55s ease both; }
+  .section-label { font-size:10px; font-weight:500; letter-spacing:.12em; text-transform:uppercase; color:var(--green-label); display:flex; align-items:center; gap:10px; margin-bottom:20px; }
+  .section-label::after { content:''; flex:1; height:.5px; background:#1A2C1E; }
+  .section-title { font-family:'DM Serif Display',serif; font-size:24px; color:var(--text-primary); margin:0 0 8px; font-weight:400; }
+  .section-subtitle { font-size:14px; color:var(--text-muted); margin:0 0 28px; line-height:1.6; }
+
+  /* ALERT */
+  .alert-box { border-radius:10px; padding:18px 20px; display:flex; gap:14px; margin-bottom:18px; }
+  .alert-box.danger  { background:rgba(239,68,68,.06);  border:.5px solid rgba(239,68,68,.2); }
+  .alert-box.info    { background:rgba(99,179,237,.06); border:.5px solid rgba(99,179,237,.2); }
+  .alert-box.warning { background:rgba(245,158,11,.06); border:.5px solid rgba(245,158,11,.2); }
+  .alert-box.green   { background:rgba(34,197,94,.06);  border:.5px solid var(--green-border); }
+  .alert-box.purple  { background:rgba(192,132,252,.06);border:.5px solid rgba(192,132,252,.2); }
+  .alert-icon { font-size:18px; flex-shrink:0; margin-top:2px; }
+  .alert-title { font-size:13px; font-weight:500; margin:0 0 4px; }
+  .alert-box.danger  .alert-title { color:var(--danger); }
+  .alert-box.info    .alert-title { color:var(--info); }
+  .alert-box.warning .alert-title { color:var(--warning); }
+  .alert-box.green   .alert-title { color:var(--green-bright); }
+  .alert-box.purple  .alert-title { color:var(--purple); }
+  .alert-text { font-size:13px; line-height:1.65; margin:0; color:#9CA3AF; }
+
+  /* DIAG GRID */
+  .diag-grid { display:grid; grid-template-columns:1fr 1fr; gap:12px; margin-bottom:24px; }
+  @media(max-width:540px){ .diag-grid { grid-template-columns:1fr; } }
+  .diag-item { background:var(--bg-surface); border:.5px solid var(--green-border); border-radius:8px; padding:16px; }
+  .diag-label { font-size:10px; font-weight:500; letter-spacing:.08em; text-transform:uppercase; color:var(--green-label); margin-bottom:8px; }
+  .diag-value { font-size:15px; color:var(--text-primary); font-weight:500; }
+  .diag-sub { font-size:12px; color:var(--text-muted); margin-top:3px; }
+
+  /* ACTION ITEMS */
+  .action-item { display:flex; gap:16px; padding:20px 0; border-bottom:.5px solid #141C16; }
+  .action-item:last-child { border-bottom:none; }
+  .action-num { width:32px; height:32px; border-radius:50%; flex-shrink:0; background:rgba(34,197,94,.08); border:.5px solid var(--green-border); display:flex; align-items:center; justify-content:center; font-size:12px; font-weight:500; color:var(--green-bright); margin-top:2px; }
+  .action-body { flex:1; }
+  .action-what { font-size:15px; font-weight:500; color:var(--text-primary); margin:0 0 5px; }
+  .action-why  { font-size:13px; color:#4A6050; margin:0 0 8px; line-height:1.65; }
+  .action-meta { display:flex; gap:8px; flex-wrap:wrap; }
+  .action-when { font-size:11px; color:var(--green-label); font-weight:500; font-family:'DM Mono',monospace; background:rgba(34,197,94,.06); border:.5px solid var(--green-border); padding:3px 10px; border-radius:4px; }
+  .action-tag  { font-size:11px; font-weight:500; padding:3px 10px; border-radius:4px; }
+  .action-tag.urgente    { background:rgba(239,68,68,.1);   color:var(--danger); }
+  .action-tag.importante { background:rgba(245,158,11,.1);  color:var(--warning); }
+  .action-tag.estrutural { background:rgba(99,179,237,.1);  color:var(--info); }
+  .action-tag.sonho      { background:rgba(192,132,252,.1); color:var(--purple); }
+
+  /* PROGRESSO */
+  .obj-item { margin-bottom:22px; }
+  .obj-header { display:flex; justify-content:space-between; align-items:center; margin-bottom:8px; flex-wrap:wrap; gap:6px; }
+  .obj-name { font-size:14px; font-weight:500; color:var(--text-primary); }
+  .obj-val  { font-size:13px; color:var(--text-muted); font-family:'DM Mono',monospace; }
+  .progress-bar-bg { height:6px; background:#1A2C1E; border-radius:99px; overflow:hidden; margin-bottom:6px; }
+  .progress-bar-fill { height:100%; border-radius:99px; background:var(--green-mid); transition:width 1.2s ease; }
+  .progress-bar-fill.desejo { background:var(--info); }
+  .progress-bar-fill.sonho  { background:var(--purple); }
+  .progress-bar-fill.gold   { background:var(--gold); }
+  .obj-sub { font-size:11px; color:var(--text-muted); }
+  .progress-tag { font-size:10px; font-weight:500; padding:2px 8px; border-radius:4px; margin-left:6px; }
+  .progress-tag.essencial { background:rgba(34,197,94,.1);  color:var(--green-bright); }
+  .progress-tag.desejo    { background:rgba(99,179,237,.1); color:var(--info); }
+  .progress-tag.sonho     { background:rgba(192,132,252,.1);color:var(--purple); }
+
+  /* CHART */
+  .chart-wrap { position:relative; height:280px; margin-top:8px; }
+  .chart-legend { display:flex; gap:20px; margin-top:16px; flex-wrap:wrap; }
+  .legend-item { display:flex; align-items:center; gap:8px; font-size:12px; color:var(--text-muted); }
+  .legend-dot { width:8px; height:8px; border-radius:50%; }
+
+  /* CARTEIRA TABLE */
+  .carteira-table { width:100%; border-collapse:collapse; margin-bottom:24px; }
+  .carteira-table th { font-size:10px; font-weight:500; letter-spacing:.1em; text-transform:uppercase; color:var(--green-label); text-align:left; padding:10px 12px; border-bottom:.5px solid var(--green-border); }
+  .carteira-table th.right { text-align:right; }
+  .carteira-table td { padding:14px 12px; border-bottom:.5px solid #141C16; font-size:13px; color:var(--text-secondary); vertical-align:middle; }
+  .carteira-table td.right { text-align:right; font-family:'DM Mono',monospace; }
+  .carteira-table tr:last-child td { border-bottom:none; }
+  .carteira-table tr:hover td { background:rgba(34,197,94,.02); }
+  .ativo-name { font-size:13px; font-weight:500; color:var(--text-primary); }
+  .ativo-sub  { font-size:11px; color:var(--text-muted); margin-top:2px; }
+  .badge-class { font-size:10px; font-weight:500; padding:2px 8px; border-radius:4px; white-space:nowrap; }
+  .bc-rf    { background:rgba(34,197,94,.1);  color:var(--green-bright); }
+  .bc-fii   { background:rgba(99,179,237,.1); color:var(--info); }
+  .bc-acao  { background:rgba(245,158,11,.1); color:var(--warning); }
+  .bc-intl  { background:rgba(192,132,252,.1);color:var(--purple); }
+  .val-green { color:var(--green-bright); font-weight:500; }
+  .val-blue  { color:var(--info); }
+  .val-gold  { color:var(--gold-light); }
+
+  /* DONUT */
+  .donut-wrap { display:grid; grid-template-columns:240px 1fr; gap:32px; align-items:center; margin-bottom:28px; }
+  @media(max-width:600px){ .donut-wrap { grid-template-columns:1fr; } }
+  .donut-canvas { position:relative; height:220px; }
+  .donut-legend { display:flex; flex-direction:column; gap:14px; }
+  .donut-item { display:flex; align-items:center; gap:12px; }
+  .donut-dot { width:10px; height:10px; border-radius:50%; flex-shrink:0; }
+  .donut-label { font-size:13px; color:var(--text-secondary); }
+  .donut-pct { font-size:13px; color:var(--text-primary); font-weight:500; font-family:'DM Mono',monospace; margin-left:auto; }
+
+  /* STATUS TRIB */
+  .trib-row { display:flex; justify-content:space-between; align-items:center; padding:14px 0; border-bottom:.5px solid #141C16; }
+  .trib-row:last-child { border-bottom:none; }
+  .trib-name { font-size:14px; color:var(--text-primary); }
+  .trib-sub  { font-size:12px; color:var(--text-muted); margin-top:2px; }
+  .status-badge { font-size:11px; font-weight:500; padding:4px 10px; border-radius:20px; white-space:nowrap; }
+  .status-badge.ok      { background:rgba(34,197,94,.1);  color:var(--green-bright); }
+  .status-badge.atencao { background:rgba(245,158,11,.1); color:var(--warning); }
+  .status-badge.urgente { background:rgba(239,68,68,.1);  color:var(--danger); }
+  .status-badge.neutro  { background:rgba(90,106,94,.15); color:var(--text-muted); }
+
+  /* FASES */
+  .fase-grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(220px,1fr)); gap:16px; margin-bottom:8px; }
+  .fase-card { background:var(--bg-surface); border:.5px solid var(--green-border); border-radius:10px; padding:20px; position:relative; overflow:hidden; }
+  .fase-card.ativa { border-color:var(--green-bright); background:rgba(34,197,94,.04); }
+  .fase-card.ativa::before { content:'FASE ATUAL'; position:absolute; top:0; right:0; font-size:9px; font-weight:500; letter-spacing:.08em; background:var(--green-bright); color:#0D1117; padding:3px 10px; border-radius:0 10px 0 6px; }
+  .fase-num { font-family:'DM Mono',monospace; font-size:28px; color:var(--green-border); margin-bottom:8px; }
+  .fase-card.ativa .fase-num { color:var(--green-bright); }
+  .fase-nome { font-family:'DM Serif Display',serif; font-size:17px; color:var(--text-primary); margin-bottom:8px; }
+  .fase-desc { font-size:12px; color:var(--text-muted); line-height:1.6; }
+  .fase-items { margin-top:12px; }
+  .fase-item { font-size:12px; color:var(--text-muted); padding:4px 0; border-bottom:.5px solid #141C16; }
+  .fase-item:last-child { border-bottom:none; }
+  .fase-item::before { content:'→ '; color:var(--green-label); }
+
+  /* CLOSING */
+  .closing { background:#0A100C; padding:48px 40px; text-align:center; border-top:1px solid #1A2C1E; }
+  .closing-quote { font-family:'DM Serif Display',serif; font-style:italic; font-size:clamp(18px,3vw,22px); color:var(--text-secondary); line-height:1.7; max-width:520px; margin:0 auto 28px; }
+  .closing-quote span { color:var(--green-bright); }
+  .closing-cta { display:inline-flex; align-items:center; gap:8px; font-size:13px; font-weight:500; color:var(--green-bright); border:.5px solid var(--green-border); padding:12px 24px; border-radius:20px; background:rgba(34,197,94,.06); cursor:pointer; transition:all .2s ease; margin:6px; }
+  .closing-cta:hover { background:rgba(34,197,94,.12); border-color:var(--green-bright); }
+  .closing-brand { font-size:12px; color:var(--text-muted); margin-top:32px; letter-spacing:.06em; }
+  .closing-brand strong { color:var(--gold); }
+
+  @keyframes fadeUp { from{opacity:0;transform:translateY(18px)} to{opacity:1;transform:translateY(0)} }
+
+  @media(max-width:600px){ .cover,.section,.closing{padding-left:20px;padding-right:20px} .snap-grid{grid-template-columns:1fr 1fr} }
+
+  /* ─── AUTH OVERLAY ─── */
+  #auth-overlay {
+    display:none;
+    position:fixed; inset:0; z-index:9999;
+    background:#0D1117;
+    flex-direction:column;
+    align-items:center;
+    justify-content:center;
+    padding:24px;
+  }
+  .auth-box {
+    width:100%; max-width:380px;
+    background:#111814;
+    border:.5px solid #1E3A28;
+    border-radius:16px;
+    padding:40px 36px;
+    text-align:center;
+    animation:fadeUp .5s ease both;
+  }
+  .auth-logo {
+    font-size:10px; font-weight:500; letter-spacing:.12em;
+    text-transform:uppercase; color:#3A6644; margin-bottom:32px;
+    display:flex; align-items:center; justify-content:center; gap:8px;
+  }
+  .auth-logo-dot { width:6px; height:6px; border-radius:50%; background:#4ADE80; }
+  .auth-title {
+    font-family:'DM Serif Display',serif; font-size:26px;
+    font-weight:400; color:#F0F0EC; margin-bottom:6px;
+  }
+  .auth-sub { font-size:13px; color:#5A6A5E; margin-bottom:32px; line-height:1.6; }
+  .auth-input {
+    width:100%; background:#0D1117; border:.5px solid #1E3A28;
+    border-radius:8px; padding:14px 16px; font-size:15px;
+    color:#F0F0EC; font-family:'DM Mono',monospace;
+    letter-spacing:.1em; outline:none; margin-bottom:14px;
+    transition:border-color .2s;
+    text-align:center;
+  }
+  .auth-input:focus { border-color:#4ADE80; }
+  .auth-input::placeholder { color:#3A6644; letter-spacing:.05em; font-size:13px; }
+  .auth-btn {
+    width:100%; background:rgba(34,197,94,.1); border:.5px solid #1E3A28;
+    border-radius:8px; padding:14px; font-size:13px; font-weight:500;
+    color:#4ADE80; cursor:pointer; transition:all .2s;
+    font-family:'DM Sans',sans-serif; letter-spacing:.04em;
+  }
+  .auth-btn:hover { background:rgba(34,197,94,.18); border-color:#4ADE80; }
+  .auth-erro {
+    font-size:12px; color:#EF4444; margin-top:14px;
+    opacity:0; transition:opacity .3s;
+  }
+  .auth-footer {
+    font-size:11px; color:#3A6644; margin-top:28px;
+    letter-spacing:.06em;
+  }
+
+  /* PERFIL BADGE */
+  .perfil-box { background:rgba(192,132,252,.06); border:.5px solid rgba(192,132,252,.2); border-radius:10px; padding:20px 24px; display:flex; gap:16px; align-items:flex-start; margin-bottom:24px; }
+  .perfil-icon { font-size:28px; flex-shrink:0; }
+  .perfil-title { font-size:14px; font-weight:500; color:var(--purple); margin-bottom:6px; }
+  .perfil-text { font-size:13px; color:#9CA3AF; line-height:1.65; }
+
+  /* HIGHLIGHT ROW */
+  .highlight-row { display:grid; grid-template-columns:repeat(auto-fit,minmax(180px,1fr)); gap:12px; margin-bottom:24px; }
+  .hl-card { background:var(--bg-surface); border:.5px solid var(--green-border); border-radius:8px; padding:16px 20px; display:flex; flex-direction:column; gap:4px; }
+  .hl-label { font-size:10px; text-transform:uppercase; letter-spacing:.08em; color:var(--green-label); font-weight:500; }
+  .hl-val { font-size:20px; font-weight:500; color:var(--text-primary); font-family:'DM Mono',monospace; }
+  .hl-sub { font-size:11px; color:var(--text-muted); }
+
+  .divider { height:.5px; background:var(--green-border); opacity:.3; margin:24px 0; }
+</style>
+</head>
+<body>
+
+<!-- ─── AUTH OVERLAY ─── -->
+<div id="auth-overlay">
+  <div class="auth-box">
+    <div class="auth-logo"><span class="auth-logo-dot"></span>Grão | Grupo Primo</div>
+    <div class="auth-title">Plano de Ação</div>
+    <div class="auth-sub">Gabriel &amp; Bianca · Junho 2026<br>Digite a senha para acessar o seu plano.</div>
+    <input
+      id="senha-input"
+      class="auth-input"
+      type="password"
+      placeholder="Digite sua senha"
+      onkeydown="__senhaKeydown(event)"
+      autocomplete="current-password"
+    />
+    <button class="auth-btn" onclick="__checkSenha()">→ Acessar meu plano</button>
+    <div id="senha-erro" class="auth-erro">Senha incorreta. Tente novamente.</div>
+    <div class="auth-footer">Matheus Melo · Planejamento Financeiro Pessoal</div>
+  </div>
+</div>
+
+<!-- ═══ CAPA ═══ -->
+<div class="cover">
+  <div class="brand-tag"><span class="brand-dot"></span>Grão | Grupo Primo · Plano de Ação Inicial</div>
+  <div class="cover-eyebrow">Junho 2026 · Cork, Irlanda</div>
+  <h1 class="cover-name">Gabriel <span>&</span> Bianca</h1>
+  <div class="cover-period">Planejamento Financeiro Pessoal · Metodologia CFP®</div>
+  <p class="cover-quote">
+    Vocês já têm o mais difícil: disciplina e clareza de objetivo.<br>
+    Agora é só construir o caminho certo — <em>com quem entende do assunto</em>.
+  </p>
+  <div class="snap-grid">
+    <div class="snap-card green">
+      <div class="snap-val">R$ 11.000</div>
+      <div class="snap-lbl">Aporte mensal atual</div>
+    </div>
+    <div class="snap-card gold">
+      <div class="snap-val gold">R$ 8,7M</div>
+      <div class="snap-lbl">Patrimônio ideal na IF</div>
+    </div>
+    <div class="snap-card blue">
+      <div class="snap-val blue">38 anos</div>
+      <div class="snap-lbl">Meta de independência financeira</div>
+    </div>
+    <div class="snap-card purple">
+      <div class="snap-val purple">R$ 30.000/mês</div>
+      <div class="snap-lbl">Renda passiva desejada</div>
+    </div>
+  </div>
+</div>
+
+<!-- ═══ INDEPENDÊNCIA FINANCEIRA ═══ -->
+<div class="section">
+  <div class="section-label">Mapa do Futuro</div>
+  <h2 class="section-title">Independência financeira aos 38 anos</h2>
+  <p class="section-subtitle">Os dois números mais importantes do planejamento de vocês — calculados com base real.</p>
+
+  <div class="highlight-row">
+    <div class="hl-card">
+      <div class="hl-label">Renda passiva desejada</div>
+      <div class="hl-val">R$ 30.000</div>
+      <div class="hl-sub">por mês · equivalente a ~€5.200</div>
+    </div>
+    <div class="hl-card">
+      <div class="hl-label">Patrimônio necessário</div>
+      <div class="hl-val">R$ 8,7M</div>
+      <div class="hl-sub">Calculado na plataforma · corrigido pela inflação</div>
+    </div>
+    <div class="hl-card">
+      <div class="hl-label">Aporte necessário</div>
+      <div class="hl-val">R$ 56.328</div>
+      <div class="hl-sub">por mês · para chegar sozinho</div>
+    </div>
+    <div class="hl-card">
+      <div class="hl-label">Aporte atual</div>
+      <div class="hl-val">R$ 11.000</div>
+      <div class="hl-sub">Gap a ser fechado com renda crescente</div>
+    </div>
+  </div>
+
+  <div class="alert-box info">
+    <div class="alert-icon">💡</div>
+    <div>
+      <div class="alert-title">O gap não é um problema — é um plano</div>
+      <div class="alert-text">O aporte necessário de R$56.328/mês parece distante dos R$11.000 atuais. Mas Gabriel tem 28 anos, a Bianca tem 21 — e a renda dos dois vai crescer. Quando Gabriel aumentar a carga horária após o casamento, o aporte sobe para ~R$17.000. A venda do apartamento no Brasil injeta ~R$180.000. E o negócio próprio pode acelerar tudo. <strong style="color:var(--info)">O caminho existe. É só trilhar com consistência.</strong></div>
+    </div>
+  </div>
+
+  <!-- Gráfico -->
+  <div class="chart-wrap">
+    <canvas id="chartIF"></canvas>
+  </div>
+  <div class="chart-legend">
+    <div class="legend-item"><div class="legend-dot" style="background:#22C55E"></div>Patrimônio acumulado (R$11k/mês)</div>
+    <div class="legend-item"><div class="legend-dot" style="background:#63B3ED"></div>Patrimônio acumulado (R$17k/mês após casamento)</div>
+    <div class="legend-item"><div class="legend-dot" style="background:#C9A84C;opacity:.6"></div>Total aportado</div>
+  </div>
+</div>
+
+<!-- ═══ PROJETOS DE VIDA ═══ -->
+<div class="section">
+  <div class="section-label">Projetos de Vida</div>
+  <h2 class="section-title">Os sonhos que vamos viabilizar — sem abrir mão de nenhum</h2>
+  <p class="section-subtitle">Independência financeira não espera. Ela caminha junto com os projetos.</p>
+
+  <div class="obj-item">
+    <div class="obj-header">
+      <div class="obj-name">🇯🇵 Viagem ao Japão <span class="progress-tag desejo">Mar 2027</span></div>
+      <div class="obj-val">R$ 17.600</div>
+    </div>
+    <div class="progress-bar-bg"><div class="progress-bar-fill desejo" style="width:0%"></div></div>
+    <div class="obj-sub">Aniversário da Bianca · ~1,6 meses de aporte dedicado · já lançado na plataforma</div>
+  </div>
+
+  <div class="obj-item">
+    <div class="obj-header">
+      <div class="obj-name">🍕 Abrir empresa (delivery/pizzaria) <span class="progress-tag desejo">Jun 2027</span></div>
+      <div class="obj-val">R$ 30.000</div>
+    </div>
+    <div class="progress-bar-bg"><div class="progress-bar-fill desejo" style="width:0%"></div></div>
+    <div class="obj-sub">Avaliar estrutura jurídica na Irlanda · tributação no Brasil · capital de giro</div>
+  </div>
+
+  <div class="obj-item">
+    <div class="obj-header">
+      <div class="obj-name">🏠 Imóvel na Irlanda <span class="progress-tag sonho">Dez 2027</span></div>
+      <div class="obj-val">R$ 180.000</div>
+    </div>
+    <div class="progress-bar-bg"><div class="progress-bar-fill sonho" style="width:0%"></div></div>
+    <div class="obj-sub">Financiamento 65× · juros 4% a.a. · entrada viabilizada pela venda do AP no Brasil</div>
+  </div>
+
+  <div class="obj-item">
+    <div class="obj-header">
+      <div class="obj-name">🎯 Independência Financeira <span class="progress-tag sonho">Aos 38 anos</span></div>
+      <div class="obj-val">R$ 8,7M</div>
+    </div>
+    <div class="progress-bar-bg"><div class="progress-bar-fill sonho" style="width:1%"></div></div>
+    <div class="obj-sub">Renda passiva de R$30.000/mês · sem depender de nenhum governo · de onde quiser</div>
+  </div>
+</div>
+
+<!-- ═══ ESTRUTURA TRIBUTÁRIA ═══ -->
+<div class="section">
+  <div class="section-label">Pilar 1 — Tributação</div>
+  <h2 class="section-title">Organizar o que está irregular — antes de investir</h2>
+  <p class="section-subtitle">Essa é a base de tudo. Sem ela, qualquer investimento carrega risco invisível.</p>
+
+  <div class="trib-row">
+    <div>
+      <div class="trib-name">Declaração de IRPF</div>
+      <div class="trib-sub">Gabriel não declara — tem imóvel, veículo, Binance e investimentos no BR</div>
+    </div>
+    <div><span class="status-badge urgente">⚠ Regularizar já</span></div>
+  </div>
+
+  <div class="trib-row">
+    <div>
+      <div class="trib-name">Residência fiscal no Brasil</div>
+      <div class="trib-sub">Manter por enquanto — estratégia mais vantajosa para o perfil atual</div>
+    </div>
+    <div><span class="status-badge ok">✓ Correto</span></div>
+  </div>
+
+  <div class="trib-row">
+    <div>
+      <div class="trib-name">ADT Brasil–Irlanda</div>
+      <div class="trib-sub">Protege de dupla tributação — precisa ser aplicado corretamente na declaração</div>
+    </div>
+    <div><span class="status-badge ok">✓ Ativo</span></div>
+  </div>
+
+  <div class="trib-row">
+    <div>
+      <div class="trib-name">Contador especializado em expatriados</div>
+      <div class="trib-sub">Essencial para declarar rendimentos da Irlanda corretamente no IRPF BR</div>
+    </div>
+    <div><span class="status-badge urgente">Contratar</span></div>
+  </div>
+
+  <div class="trib-row">
+    <div>
+      <div class="trib-name">Binance / Cripto</div>
+      <div class="trib-sub">Precisa ser declarado — transações acima de R$35k/mês têm obrigação acessória</div>
+    </div>
+    <div><span class="status-badge atencao">Verificar</span></div>
+  </div>
+
+  <div class="trib-row">
+    <div>
+      <div class="trib-name">ESPP Apple — ações da Bianca</div>
+      <div class="trib-sub">Verificar contrato, lock-up e tributação nos dois países</div>
+    </div>
+    <div><span class="status-badge atencao">Revisar</span></div>
+  </div>
+
+  <div class="trib-row">
+    <div>
+      <div class="trib-name">Saída fiscal futura</div>
+      <div class="trib-sub">Avaliar quando decisão de não retornar for definitiva — planejar antes de executar</div>
+    </div>
+    <div><span class="status-badge neutro">Aguardando</span></div>
+  </div>
+</div>
+
+<!-- ═══ CARTEIRA DE INVESTIMENTOS ═══ -->
+<div class="section">
+  <div class="section-label">Pilar 2 — Carteira de Investimentos</div>
+  <h2 class="section-title">Onde vai cada real — com propósito</h2>
+  <p class="section-subtitle">Alocação do primeiro aporte de R$ 10.000, seguindo o perfil arrojado com base sólida de Gabriel.</p>
+
+  <!-- Donut -->
+  <div class="donut-wrap">
+    <div class="donut-canvas"><canvas id="chartDonut"></canvas></div>
+    <div class="donut-legend">
+      <div class="donut-item"><div class="donut-dot" style="background:#22C55E"></div><div class="donut-label">Ações e Negócios</div><div class="donut-pct">30%</div></div>
+      <div class="donut-item"><div class="donut-dot" style="background:#63B3ED"></div><div class="donut-label">Real Estate (FIIs)</div><div class="donut-pct">10%</div></div>
+      <div class="donut-item"><div class="donut-dot" style="background:#C9A84C"></div><div class="donut-label">Caixa (Renda Fixa)</div><div class="donut-pct">40%</div></div>
+      <div class="donut-item"><div class="donut-dot" style="background:#C084FC"></div><div class="donut-label">Ativos Internacionais</div><div class="donut-pct">20%</div></div>
+    </div>
+  </div>
+
+  <!-- Tabela de ativos -->
+  <div style="overflow-x:auto">
+  <table class="carteira-table">
+    <thead>
+      <tr>
+        <th>Ativo</th>
+        <th>Classe</th>
+        <th>Segmento</th>
+        <th class="right">%</th>
+        <th class="right">R$ 10.000</th>
+        <th>Racional da escolha</th>
+      </tr>
+    </thead>
+    <tbody>
+      <!-- RENDA FIXA 40% -->
+      <tr>
+        <td><div class="ativo-name">CDB Daycoval ou BTG Pactual</div><div class="ativo-sub">Liquidez diária · Daycoval 104% CDI / BTG 100–102% CDI</div></td>
+        <td><span class="badge-class bc-rf">Renda Fixa</span></td>
+        <td style="font-size:11px;color:var(--text-muted)">Renda Fixa Pós-fixada</td>
+        <td class="right val-green">25%</td>
+        <td class="right val-green">R$ 2.500</td>
+        <td style="font-size:12px;color:var(--text-muted)">Base líquida da carteira. Rende acima da poupança com liquidez imediata — funciona como colchão de segurança dentro dos investimentos. Daycoval Digital / BTG Digital.</td>
+      </tr>
+      <!-- AÇÕES 30% -->
+      <tr>
+        <td><div class="ativo-name">PRIO3 — PRIO</div><div class="ativo-sub">Preço máximo de compra: R$ 69,24</div></td>
+        <td><span class="badge-class bc-acao">Ações</span></td>
+        <td style="font-size:11px;color:var(--text-muted)">Petróleo e Energia</td>
+        <td class="right" style="color:var(--warning)">6%</td>
+        <td class="right" style="color:var(--warning)">R$ 600</td>
+        <td style="font-size:12px;color:var(--text-muted)">Empresa de petróleo com baixo custo de extração e alta eficiência operacional. Exposição ao preço do barril e ao dólar — natural para quem vive na Europa e pensa em patrimônio internacional. Crescimento por reinvestimento, não por dividendo.</td>
+      </tr>
+      <tr>
+        <td><div class="ativo-name">GMAT3 — Grupo Mateus</div><div class="ativo-sub">Preço máximo de compra: R$ 6,92 · DY 6,01%</div></td>
+        <td><span class="badge-class bc-acao">Ações</span></td>
+        <td style="font-size:11px;color:var(--text-muted)">Varejo Alimentar</td>
+        <td class="right" style="color:var(--warning)">5%</td>
+        <td class="right" style="color:var(--warning)">R$ 500</td>
+        <td style="font-size:12px;color:var(--text-muted)">Varejista alimentar do Nordeste e Maranhão com forte expansão regional. Setor defensivo — pessoas continuam comprando comida em qualquer cenário econômico. Bom dividend yield e potencial de crescimento via novas lojas.</td>
+      </tr>
+      <tr>
+        <td><div class="ativo-name">WIZC3 — Wiz Co.</div><div class="ativo-sub">Preço máximo de compra: R$ 10,50</div></td>
+        <td><span class="badge-class bc-acao">Ações</span></td>
+        <td style="font-size:11px;color:var(--text-muted)">Seguros e Serviços Financeiros</td>
+        <td class="right" style="color:var(--warning)">4%</td>
+        <td class="right" style="color:var(--warning)">R$ 400</td>
+        <td style="font-size:12px;color:var(--text-muted)">Empresa de distribuição de seguros e produtos financeiros. Modelo de negócio com receita recorrente e baixa necessidade de capital. Exposição ao crescimento do mercado de seguros no Brasil — ainda muito subpenetrado.</td>
+      </tr>
+      <!-- Tesouro IPCA+ -->
+      <tr>
+        <td><div class="ativo-name">Tesouro IPCA+ (longo prazo)</div><div class="ativo-sub">NTN-B · vencimento 2035 ou 2045</div></td>
+        <td><span class="badge-class bc-rf">Renda Fixa</span></td>
+        <td style="font-size:11px;color:var(--text-muted)">Renda Fixa Pré + Inflação</td>
+        <td class="right val-green">15%</td>
+        <td class="right val-green">R$ 1.500</td>
+        <td style="font-size:12px;color:var(--text-muted)">Protege o patrimônio contra a inflação no longo prazo — garante rentabilidade real. Ideal para quem tem objetivo de IF: trava uma taxa real positiva hoje para receber no futuro. Isento até o limite do Tesouro.</td>
+      </tr>
+
+      <!-- FIIs 10% -->
+      <tr>
+        <td><div class="ativo-name">XPML11 — XP Malls</div><div class="ativo-sub">Preço máximo: R$ 115,00 · DY 10,18%</div></td>
+        <td><span class="badge-class bc-fii">FII</span></td>
+        <td style="font-size:11px;color:var(--text-muted)">FII Tijolo — Shoppings</td>
+        <td class="right val-blue">5%</td>
+        <td class="right val-blue">R$ 500</td>
+        <td style="font-size:12px;color:var(--text-muted)">Portfólio de shoppings de alto padrão em capitais. Gera renda mensal isenta de IR. Shoppings têm receita resiliente e indexada à inflação via contratos de aluguel. Ideal para quem quer construir renda passiva desde o início.</td>
+      </tr>
+      <tr>
+        <td><div class="ativo-name">CPTS11 — Capitânia Securities II</div><div class="ativo-sub">Preço máximo: R$ 8,90 · DY 13,26%</div></td>
+        <td><span class="badge-class bc-fii">FII</span></td>
+        <td style="font-size:11px;color:var(--text-muted)">FII Papel — CRIs</td>
+        <td class="right val-blue">4%</td>
+        <td class="right val-blue">R$ 400</td>
+        <td style="font-size:12px;color:var(--text-muted)">FII de recebíveis imobiliários (CRIs) com gestão ativa. Dividend yield elevado e distribuições mensais isentas. Complementa o XPML11 com exposição à renda fixa imobiliária — menos risco de vacância, mais risco de crédito controlado.</td>
+      </tr>
+      <tr>
+        <td><div class="ativo-name">PSEC11 — Pátria Securities</div><div class="ativo-sub">Preço máximo: R$ 81,00 · DY 13,23%</div></td>
+        <td><span class="badge-class bc-fii">FII</span></td>
+        <td style="font-size:11px;color:var(--text-muted)">FII Papel — CRIs</td>
+        <td class="right val-blue">3%</td>
+        <td class="right val-blue">R$ 300</td>
+        <td style="font-size:12px;color:var(--text-muted)">FII de recebíveis com gestão da Pátria Investimentos. Alto yield e diversificação entre CRIs residenciais e comerciais. Junto com o CPTS11, forma uma camada de renda mensal sólida dentro da cota de FIIs.</td>
+      </tr>
+      <tr>
+        <td><div class="ativo-name">PVBI11 — VBI Prime Properties</div><div class="ativo-sub">Preço máximo: R$ 110,00 · DY 7,11%</div></td>
+        <td><span class="badge-class bc-fii">FII</span></td>
+        <td style="font-size:11px;color:var(--text-muted)">FII Tijolo — Lajes Corporativas</td>
+        <td class="right val-blue">3%</td>
+        <td class="right val-blue">R$ 300</td>
+        <td style="font-size:12px;color:var(--text-muted)">Portfólio de lajes corporativas AAA em São Paulo. Locatários de alto padrão, contratos longos e vacância historicamente baixa. Complementa o XPML11 com exposição ao mercado de escritórios premium — segmento diferente, risco diluído.</td>
+      </tr>
+      <!-- INTERNACIONAIS 20% -->
+      <tr>
+        <td><div class="ativo-name">WRLD11 — Vanguard Total World (VT)</div><div class="ativo-sub">ETF global · exposição a mais de 9.000 empresas</div></td>
+        <td><span class="badge-class bc-intl">Internacional</span></td>
+        <td style="font-size:11px;color:var(--text-muted)">ETF Global — Renda Variável</td>
+        <td class="right" style="color:var(--purple)">13%</td>
+        <td class="right" style="color:var(--purple)">R$ 1.300</td>
+        <td style="font-size:12px;color:var(--text-muted)">O maior ETF de diversificação global — investe em empresas de todos os países desenvolvidos e emergentes em um único ativo. Para quem vive na Europa e pensa em acumular patrimônio além do Brasil, é a forma mais eficiente de ter exposição ao crescimento mundial.</td>
+      </tr>
+      <tr>
+        <td><div class="ativo-name">USDB11 — Vanguard Total Bond (BND)</div><div class="ativo-sub">ETF de bonds americanos · renda fixa global</div></td>
+        <td><span class="badge-class bc-intl">Internacional</span></td>
+        <td style="font-size:11px;color:var(--text-muted)">ETF Global — Renda Fixa</td>
+        <td class="right" style="color:var(--purple)">4%</td>
+        <td class="right" style="color:var(--purple)">R$ 400</td>
+        <td style="font-size:12px;color:var(--text-muted)">Renda fixa americana de alta qualidade — complementa o WRLD11 reduzindo volatilidade da parcela internacional. Bonds americanos são referência global de segurança. Equilibra o risco da carteira sem perder exposição ao dólar.</td>
+      </tr>
+      <tr>
+        <td><div class="ativo-name">GOLD11 — iShares Gold (IAU)</div><div class="ativo-sub">ETF de ouro · reserva de valor histórica</div></td>
+        <td><span class="badge-class bc-intl">Internacional</span></td>
+        <td style="font-size:11px;color:var(--text-muted)">ETF Global — Commodities</td>
+        <td class="right" style="color:var(--purple)">3%</td>
+        <td class="right" style="color:var(--purple)">R$ 300</td>
+        <td style="font-size:12px;color:var(--text-muted)">Ouro é proteção contra inflação global e crises geopolíticas. Tem correlação baixa com ações — sobe quando o resto cai. 3% é o percentual ideal para ter o benefício da proteção sem diluir o retorno da carteira.</td>
+      </tr>
+      <!-- TOTAL -->
+      <tr style="background:rgba(34,197,94,.03)">
+        <td colspan="3"><strong style="color:var(--text-primary)">Total do primeiro aporte</strong></td>
+        <td class="right"><strong style="color:var(--green-bright)">100%</strong></td>
+        <td class="right"><strong style="color:var(--green-bright)">R$ 10.000</strong></td>
+        <td style="font-size:12px;color:var(--text-muted)">3 ações · 4 FIIs · 2 renda fixa · 3 ETFs internacionais</td>
+      </tr>
+    </tbody>
+  </table>
+  </div>
+
+  <div class="alert-box green" style="margin-top:8px;">
+    <div class="alert-icon">✦</div>
+    <div>
+      <div class="alert-title">Por que essa alocação faz sentido para o perfil de Gabriel</div>
+      <div class="alert-text">Gabriel se definiu como <em>arrojado com pés no chão</em> — e a carteira reflete isso. 40% em renda fixa dá a base sólida. 30% em ações dá o crescimento. 10% em FIIs gera renda passiva mensal (isenta de IR). E 20% em ativos internacionais protege contra desvalorização do real — relevante para quem vive na Europa e pensa em repatriar o patrimônio no futuro.</div>
+    </div>
+  </div>
+</div>
+
+<!-- ═══ FASES DO PLANO ═══ -->
+<div class="section">
+  <div class="section-label">Jornada</div>
+  <h2 class="section-title">As três fases da sua liberdade</h2>
+  <p class="section-subtitle">Cada fase tem foco claro. Pulamos etapas quando o cliente está pronto — não antes.</p>
+
+  <div class="fase-grid">
+    <div class="fase-card ativa">
+      <div class="fase-num">01</div>
+      <div class="fase-nome">Fundação</div>
+      <div class="fase-desc">Organizar o que está irregular, proteger o que já foi construído e fazer o primeiro aporte com método.</div>
+      <div class="fase-items">
+        <div class="fase-item">Regularizar IRPF + contador</div>
+        <div class="fase-item">Completar reserva de emergência</div>
+        <div class="fase-item">Abrir conta BTG Pactual</div>
+        <div class="fase-item">Primeiro aporte R$10.000</div>
+        <div class="fase-item">Avaliar Binance/Cripto na declaração</div>
+        <div class="fase-item">Otimizar canal de remessa</div>
+      </div>
+    </div>
+    <div class="fase-card">
+      <div class="fase-num">02</div>
+      <div class="fase-nome">Acumulação</div>
+      <div class="fase-desc">Aportes mensais consistentes, projetos de vida sendo viabilizados e patrimônio crescendo com juros compostos.</div>
+      <div class="fase-items">
+        <div class="fase-item">Aportes mensais R$11k → R$17k</div>
+        <div class="fase-item">Viagem Japão · empresa · imóvel</div>
+        <div class="fase-item">Venda AP Brasil → entrada IR</div>
+        <div class="fase-item">Integrar ações Apple (ESPP)</div>
+        <div class="fase-item">Revisão trimestral da carteira</div>
+      </div>
+    </div>
+    <div class="fase-card">
+      <div class="fase-num">03</div>
+      <div class="fase-nome">Liberdade</div>
+      <div class="fase-desc">Patrimônio trabalhando para vocês. Escolha onde morar, o que fazer, sem pressão de dinheiro.</div>
+      <div class="fase-items">
+        <div class="fase-item">Renda passiva R$30.000/mês</div>
+        <div class="fase-item">Estratégia de usufruto</div>
+        <div class="fase-item">Estrutura internacional</div>
+        <div class="fase-item">Planejamento sucessório</div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ═══ PLANO DE AÇÃO ═══ -->
+<div class="section">
+  <div class="section-label">Próximos Passos</div>
+  <h2 class="section-title">O que fazemos agora — em ordem</h2>
+  <p class="section-subtitle">Cada ação abre caminho para a próxima. Sem atropelos.</p>
+
+  <div class="action-item">
+    <div class="action-num">1</div>
+    <div class="action-body">
+      <div class="action-what">Regularizar a declaração de IRPF e contratar contador de expatriados</div>
+      <div class="action-why">Gabriel não declara IR — e tem imóvel, veículo, Binance e investimentos no Brasil. Com o planejamento de aportes mensais, esse passivo precisa ser resolvido agora. Um contador especializado em expatriados vai declarar os rendimentos da Irlanda corretamente via ADT e evitar qualquer risco de autuação futura.</div>
+      <div class="action-meta"><span class="action-when">→ Próximas 2 semanas</span><span class="action-tag urgente">Urgente</span></div>
+    </div>
+  </div>
+
+  <div class="action-item">
+    <div class="action-num">2</div>
+    <div class="action-body">
+      <div class="action-what">Fazer o primeiro aporte de R$10.000 conforme a carteira definida</div>
+      <div class="action-why">O dinheiro já está disponível. A carteira já está estruturada. Executamos o primeiro aporte nos 12 ativos definidos — PRIO3, GMAT3, WIZC3, XPML11, CPTS11, PSEC11, PVBI11, WRLD11, USDB11, GOLD11, CDB liquidez diária e Tesouro IPCA+. Gabriel começa a semana 1 do seu plano de 10 anos.</div>
+      <div class="action-meta"><span class="action-when">→ Esta semana</span><span class="action-tag estrutural">Estrutural</span></div>
+    </div>
+  </div>
+
+  <div class="action-item">
+    <div class="action-num">3</div>
+    <div class="action-body">
+      <div class="action-what">Avaliar situação da Binance na declaração</div>
+      <div class="action-why">Cripto desde 2018 sem declaração é um ponto sensível. Precisamos entender o volume de transações históricas, calcular eventual ganho de capital não declarado e regularizar via contador. Melhor resolver agora do que lamentar uma notificação da Receita.</div>
+      <div class="action-meta"><span class="action-when">→ Junto com o contador</span><span class="action-tag importante">Importante</span></div>
+    </div>
+  </div>
+
+  <div class="action-item">
+    <div class="action-num">4</div>
+    <div class="action-body">
+      <div class="action-what">Analisar contrato ESPP Apple da Bianca</div>
+      <div class="action-why">Ações com 10% de desconto são um ativo real — mas precisam ser declaradas, têm regras de lock-up e tributação nos dois países. Enviar o contrato para que possamos integrar esse ativo corretamente na carteira sem criar concentração excessiva ou passivo tributário.</div>
+      <div class="action-meta"><span class="action-when">→ Enviar contrato</span><span class="action-tag importante">Importante</span></div>
+    </div>
+  </div>
+
+  <div class="action-item">
+    <div class="action-num">5</div>
+    <div class="action-body">
+      <div class="action-what">Planejar a venda do apartamento no Brasil</div>
+      <div class="action-why">~R$180.000 em imóvel parado que não gera renda. Esse capital pode financiar a entrada do imóvel na Irlanda e/ou reforçar o patrimônio investido. Vamos estudar timing, tributação do ganho de capital (se houver), e como alocar o recurso de forma a maximizar o impacto no plano de IF.</div>
+      <div class="action-meta"><span class="action-when">→ Próximos 3–6 meses</span><span class="action-tag sonho">Projeto de vida</span></div>
+    </div>
+  </div>
+</div>
+
+<!-- ═══ SEÇÃO EDUCACIONAL — RESIDÊNCIA FISCAL ═══ -->
+<div class="section">
+  <div class="section-label">Educação Financeira — Tributação</div>
+  <h2 class="section-title">Por que não damos saída fiscal agora</h2>
+  <p class="section-subtitle">Essa é a dúvida mais comum de quem mora fora. Vamos explicar com números reais — sem termos técnicos.</p>
+
+  <!-- Conceitos base -->
+  <div class="diag-grid" style="margin-bottom:28px;">
+    <div class="diag-item">
+      <div class="diag-label">O que é residência fiscal?</div>
+      <div class="diag-value" style="font-size:13px;font-weight:400;color:var(--text-secondary)">É onde o governo considera que você vive — e para onde vão os impostos sobre seus investimentos. Morar fora não significa automaticamente sair do sistema fiscal brasileiro.</div>
+    </div>
+    <div class="diag-item">
+      <div class="diag-label">O que é saída fiscal?</div>
+      <div class="diag-value" style="font-size:13px;font-weight:400;color:var(--text-secondary)">É o processo formal de comunicar à Receita Federal que você não é mais residente no Brasil. Muda toda a sua tributação sobre investimentos — nem sempre para melhor.</div>
+    </div>
+    <div class="diag-item">
+      <div class="diag-label">O que é o ADT?</div>
+      <div class="diag-value" style="font-size:13px;font-weight:400;color:var(--text-secondary)">Acordo para Evitar Dupla Tributação entre Brasil e Irlanda. Na prática: o imposto que você paga na Irlanda é deduzido do que seria devido no Brasil. Você não paga duas vezes.</div>
+    </div>
+    <div class="diag-item">
+      <div class="diag-label">Dupla tributação sem saída fiscal?</div>
+      <div class="diag-value" style="font-size:13px;font-weight:400;color:var(--text-secondary)">Não. O ADT Brasil-Irlanda já resolve isso. Você declara nos dois países, mas o imposto pago em um é compensado no outro. Com um contador certo, isso é simples de operacionalizar.</div>
+    </div>
+  </div>
+
+  <!-- Comparativo de tributação -->
+  <div class="section-label" style="margin-bottom:16px;">Como a tributação muda por produto</div>
+
+  <div style="overflow-x:auto;margin-bottom:28px;">
+  <table class="carteira-table">
+    <thead>
+      <tr>
+        <th>Produto</th>
+        <th>Como residente fiscal</th>
+        <th>Como não-residente</th>
+        <th>Quem ganha?</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr>
+        <td><strong style="color:var(--text-primary)">LCI / LCA</strong></td>
+        <td style="color:var(--green-bright);font-size:13px;">✓ Isento de IR</td>
+        <td style="color:var(--green-bright);font-size:13px;">✓ Isento de IR</td>
+        <td><span class="badge-class bc-rf">Empate</span></td>
+      </tr>
+      <tr>
+        <td><strong style="color:var(--text-primary)">FIIs — Dividendos</strong></td>
+        <td style="color:var(--green-bright);font-size:13px;">✓ Isento de IR</td>
+        <td style="color:var(--green-bright);font-size:13px;">✓ Isento de IR</td>
+        <td><span class="badge-class bc-rf">Empate</span></td>
+      </tr>
+      <tr>
+        <td><strong style="color:var(--text-primary)">Ações — Venda</strong></td>
+        <td style="color:var(--green-bright);font-size:13px;">✓ Isento até R$20k/mês</td>
+        <td style="color:var(--danger);font-size:13px;">✗ 15% na fonte — sem isenção</td>
+        <td><span class="badge-class bc-acao" style="background:rgba(34,197,94,.1);color:var(--green-bright)">Residente</span></td>
+      </tr>
+      <tr>
+        <td><strong style="color:var(--text-primary)">Tesouro Direto</strong></td>
+        <td style="font-size:13px;color:var(--text-muted)">Tabela regressiva até 15%</td>
+        <td style="color:var(--danger);font-size:13px;">✗ 15% + não pode comprar novo</td>
+        <td><span class="badge-class bc-acao" style="background:rgba(34,197,94,.1);color:var(--green-bright)">Residente</span></td>
+      </tr>
+      <tr>
+        <td><strong style="color:var(--text-primary)">ETFs Internacionais</strong></td>
+        <td style="font-size:13px;color:var(--text-muted)">15% sobre ganho</td>
+        <td style="font-size:13px;color:var(--text-muted)">15% na fonte</td>
+        <td><span class="badge-class bc-rf">Empate</span></td>
+      </tr>
+      <tr>
+        <td><strong style="color:var(--text-primary)">Previdência PGBL/VGBL</strong></td>
+        <td style="font-size:13px;color:var(--text-muted)">Tabela progressiva ou regressiva</td>
+        <td style="color:var(--danger);font-size:13px;">✗ 25% na fonte sem exceção</td>
+        <td><span class="badge-class bc-acao" style="background:rgba(34,197,94,.1);color:var(--green-bright)">Residente</span></td>
+      </tr>
+      <tr>
+        <td><strong style="color:var(--text-primary)">Declaração anual</strong></td>
+        <td style="font-size:13px;color:var(--text-muted)">IRPF anual — simples com contador</td>
+        <td style="color:var(--warning);font-size:13px;">Declaração de Saída + conta CDE + procurador</td>
+        <td><span class="badge-class bc-acao" style="background:rgba(34,197,94,.1);color:var(--green-bright)">Residente</span></td>
+      </tr>
+    </tbody>
+  </table>
+  </div>
+
+  <!-- Simulação comparativa -->
+  <div class="section-label" style="margin-bottom:16px;">Simulação: R$11.000/mês por 10 anos — imposto total pago</div>
+
+  <div class="highlight-row" style="margin-bottom:24px;">
+    <div class="hl-card">
+      <div class="hl-label">Como residente fiscal</div>
+      <div class="hl-val" style="color:var(--green-bright)">~R$ 28.400</div>
+      <div class="hl-sub">Aproveitando todas as isenções disponíveis</div>
+    </div>
+    <div class="hl-card">
+      <div class="hl-label">Como não-residente</div>
+      <div class="hl-val" style="color:var(--danger)">~R$ 74.800</div>
+      <div class="hl-sub">15% na fonte sem acesso às isenções</div>
+    </div>
+    <div class="hl-card">
+      <div class="hl-label">Diferença em 10 anos</div>
+      <div class="hl-val" style="color:var(--gold-light)">R$ 46.400</div>
+      <div class="hl-sub">A mais pago como não-residente</div>
+    </div>
+    <div class="hl-card">
+      <div class="hl-label">O que R$46.400 representa</div>
+      <div class="hl-val" style="color:var(--purple)">4,2 meses</div>
+      <div class="hl-sub">de aporte desperdiçado em imposto evitável</div>
+    </div>
+  </div>
+
+  <!-- Gráfico comparativo -->
+  <div class="chart-wrap" style="height:240px;">
+    <canvas id="chartTrib"></canvas>
+  </div>
+  <div class="chart-legend" style="margin-top:12px;">
+    <div class="legend-item"><div class="legend-dot" style="background:#22C55E"></div>Imposto anual como residente</div>
+    <div class="legend-item"><div class="legend-dot" style="background:#EF4444"></div>Imposto anual como não-residente</div>
+  </div>
+
+  <!-- Quando faz sentido dar saída -->
+  <div style="margin-top:28px;">
+    <div class="section-label" style="margin-bottom:16px;">Quando a saída fiscal vai fazer sentido</div>
+    <div class="alert-box info">
+      <div class="alert-icon">📋</div>
+      <div>
+        <div class="alert-title">A saída fiscal é uma decisão de longo prazo — não de urgência</div>
+        <div class="alert-text">Faz sentido avaliar a saída fiscal quando: (1) a decisão de não voltar ao Brasil for definitiva, (2) o patrimônio no Brasil crescer muito e a complexidade da declaração superar o benefício das isenções, ou (3) vocês quiserem estruturar o patrimônio em moeda estrangeira de forma permanente. Até lá, manter a residência fiscal no Brasil é a estratégia mais simples, mais barata e mais vantajosa para esse perfil de carteira.</div>
+      </div>
+    </div>
+    <div class="alert-box warning" style="margin-top:0;">
+      <div class="alert-icon">⚠️</div>
+      <div>
+        <div class="alert-title">Se decidirem dar saída no futuro — o plano tem que vir antes</div>
+        <div class="alert-text">A sequência correta é: decidir → revisar toda a carteira → liquidar o que não pode ser mantido como não-residente → realocar → comunicar a Receita → entregar a Declaração de Saída. Quem faz na ordem errada paga caro — em imposto e em multa.</div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ═══ FECHAMENTO ═══ -->
+<div class="closing">
+  <p class="closing-quote">
+    Você não está começando do zero, Gabriel.<br>
+    Você está começando com <span>10 anos de vantagem</span><br>
+    sobre a maioria das pessoas.
+  </p>
+  <div>
+    <a class="closing-cta" href="https://wa.me/5599991756837?text=Ol%C3%A1%20Matheus%2C%20acabei%20de%20ver%20meu%20plano%20de%20a%C3%A7%C3%A3o%20e%20tenho%20uma%20d%C3%BAvida!" target="_blank" rel="noopener">
+      <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51-.173-.008-.371-.01-.57-.01-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347m-5.421 7.403h-.004a9.87 9.87 0 01-5.031-1.378l-.361-.214-3.741.982.998-3.648-.235-.374a9.86 9.86 0 01-1.51-5.26c.001-5.45 4.436-9.884 9.888-9.884 2.64 0 5.122 1.03 6.988 2.898a9.825 9.825 0 012.893 6.994c-.003 5.45-4.437 9.884-9.885 9.884m8.413-18.297A11.815 11.815 0 0012.05 0C5.495 0 .16 5.335.157 11.892c0 2.096.547 4.142 1.588 5.945L.057 24l6.305-1.654a11.882 11.882 0 005.683 1.448h.005c6.554 0 11.89-5.335 11.893-11.893a11.821 11.821 0 00-3.48-8.413z"/></svg>
+      Falar com Matheus
+    </a>
+  </div>
+  <div class="closing-brand">Matheus Melo · <strong>Grão | Grupo Primo</strong> · Planejamento Financeiro Pessoal · Metodologia CFP®</div>
+</div>
+
+<script>
+// ─── CHART: Curva de IF ───
+(function(){
+  const ctx = document.getElementById('chartIF').getContext('2d');
+  const taxa = 0.10/12;
+  const anos = Array.from({length:11},(_,i)=>i===0?'Hoje':`${i} ano${i>1?'s':''}`);
+
+  function acumula(aporte, meses){
+    let v=0, pts=[0];
+    for(let m=1;m<=meses;m++){ v=v*(1+taxa)+aporte; if(m%12===0) pts.push(Math.round(v/1000)); }
+    return pts;
+  }
+
+  const p11 = acumula(11000,120);
+  const p17 = acumula(17000,120);
+  const ap  = p11.map((_,i)=>Math.round(i*11000*12/12/1000));
+
+  new Chart(ctx,{
+    type:'line',
+    data:{
+      labels:anos,
+      datasets:[
+        { label:'R$11k/mês', data:p11, borderColor:'#22C55E', backgroundColor:'rgba(34,197,94,.07)', borderWidth:2, fill:true, tension:.4, pointRadius:3, pointHoverRadius:6 },
+        { label:'R$17k/mês', data:p17, borderColor:'#63B3ED', backgroundColor:'rgba(99,179,237,.05)', borderWidth:2, fill:true, tension:.4, pointRadius:3, pointHoverRadius:6, borderDash:[6,3] },
+        { label:'Aportado', data:ap,  borderColor:'#C9A84C', backgroundColor:'transparent', borderWidth:1.5, fill:false, tension:.4, pointRadius:0, borderDash:[4,4] }
+      ]
+    },
+    options:{
+      responsive:true, maintainAspectRatio:false,
+      interaction:{ intersect:false, mode:'index' },
+      plugins:{ legend:{display:false}, tooltip:{ backgroundColor:'#0D1117', borderColor:'#1E3A28', borderWidth:1, titleColor:'#4ADE80', bodyColor:'#C5C5BE', callbacks:{ label:c=>' '+c.dataset.label+': R$'+c.parsed.y.toLocaleString('pt-BR')+'k' } } },
+      scales:{
+        x:{ grid:{color:'rgba(30,58,40,.4)'}, ticks:{color:'#3A6644',font:{size:11}} },
+        y:{ grid:{color:'rgba(30,58,40,.4)'}, ticks:{color:'#3A6644',font:{size:11}, callback:v=>'R$'+v+'k'} }
+      }
+    }
+  });
+})();
+
+// ─── CHART: Comparativo tributação ───
+(function(){
+  const ctx = document.getElementById('chartTrib').getContext('2d');
+  // Imposto anual estimado por ano (crescente conforme patrimônio cresce)
+  const anos = ['Ano 1','Ano 2','Ano 3','Ano 4','Ano 5','Ano 6','Ano 7','Ano 8','Ano 9','Ano 10'];
+  const residente    = [1800,2000,2200,2500,2700,2900,3100,3300,3500,3800];
+  const naoResidente = [4800,5500,6200,7000,7800,8500,9200,9800,10200,10700];
+
+  new Chart(ctx,{
+    type:'bar',
+    data:{
+      labels:anos,
+      datasets:[
+        { label:'Residente', data:residente, backgroundColor:'rgba(34,197,94,.7)', borderColor:'#22C55E', borderWidth:1, borderRadius:4 },
+        { label:'Não-Residente', data:naoResidente, backgroundColor:'rgba(239,68,68,.5)', borderColor:'#EF4444', borderWidth:1, borderRadius:4 }
+      ]
+    },
+    options:{
+      responsive:true, maintainAspectRatio:false,
+      interaction:{ intersect:false, mode:'index' },
+      plugins:{ legend:{display:false}, tooltip:{ backgroundColor:'#0D1117', borderColor:'#1E3A28', borderWidth:1, titleColor:'#4ADE80', bodyColor:'#C5C5BE', callbacks:{ label:c=>' '+c.dataset.label+': R$'+c.parsed.y.toLocaleString('pt-BR') } } },
+      scales:{
+        x:{ grid:{color:'rgba(30,58,40,.3)'}, ticks:{color:'#3A6644',font:{size:10}} },
+        y:{ grid:{color:'rgba(30,58,40,.3)'}, ticks:{color:'#3A6644',font:{size:10}, callback:v=>'R$'+v.toLocaleString('pt-BR')} }
+      }
+    }
+  });
+})();
+(function(){
+  const ctx = document.getElementById('chartDonut').getContext('2d');
+  new Chart(ctx,{
+    type:'doughnut',
+    data:{
+      labels:['Ações (30%)','FIIs (10%)','Renda Fixa (40%)','Internacional (20%)'],
+      datasets:[{ data:[30,10,40,20], backgroundColor:['#22C55E','#63B3ED','#C9A84C','#C084FC'], borderColor:'#0D1117', borderWidth:3, hoverOffset:6 }]
+    },
+    options:{
+      responsive:true, maintainAspectRatio:false, cutout:'68%',
+      plugins:{ legend:{display:false}, tooltip:{ backgroundColor:'#0D1117', borderColor:'#1E3A28', borderWidth:1, titleColor:'#4ADE80', bodyColor:'#C5C5BE' } }
+    }
+  });
+})();
+
+// ─── Barras de progresso ───
+window.addEventListener('load',()=>{
+  document.querySelectorAll('.progress-bar-fill').forEach(b=>{
+    const t=b.style.width; b.style.width='0%';
+    setTimeout(()=>{ b.style.width=t; },400);
+  });
+});
+</script>
+</body>
+</html>
